@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guardian → Instagram card</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="the">The</span> Guardian <span class="sub">· card studio</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="controls">
+      <h1>Turn a Guardian article into an Instagram card</h1>
+      <p class="lede">
+        Paste a <strong>theguardian.com</strong> article link. Three Claude agents —
+        an extractor, an editor, and an art director — read the piece, write the
+        copy in the Guardian's voice, and style the card to its pillar.
+      </p>
+
+      <form id="gen-form">
+        <input
+          id="url"
+          type="url"
+          placeholder="https://www.theguardian.com/…"
+          required
+        />
+        <button id="go" type="submit">Generate card</button>
+      </form>
+
+      <p id="status" class="status" role="status"></p>
+
+      <div id="working" class="working" hidden>
+        <h2>How the agents worked</h2>
+        <ol class="pipeline">
+          <li><span class="tag">1 · Extractor</span><div id="w-extractor"></div></li>
+          <li><span class="tag">2 · Editor</span><div id="w-editor"></div></li>
+          <li><span class="tag">3 · Art Director</span><div id="w-art"></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="preview">
+      <div class="stage">
+        <iframe id="card-frame" title="Card preview" sandbox="allow-same-origin"></iframe>
+        <div id="placeholder" class="placeholder">Your card will appear here</div>
+      </div>
+      <button id="download" type="button" disabled>Download PNG (1080×1080)</button>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
