@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  /* Guardian's headline face is proprietary (Guardian Headline / Egyptian).
+     Source Serif 4 is a free, close-in-feel substitute; Source Sans 3 stands in
+     for the Guardian's text-sans used on labels. */
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400;1,8..60,700&family=Source+Sans+3:wght@600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { background: #d9d9d9; }
+
+  .card {
+    position: relative;
+    width: 1080px;
+    height: 1080px;
+    background: {{ design.background }};
+    color: {{ design.text_color }};
+    padding: 90px 84px;
+    display: flex;
+    flex-direction: column;
+    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    overflow: hidden;
+  }
+
+  /* Masthead row */
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wordmark {
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: -0.5px;
+  }
+  .wordmark .the { opacity: 0.85; font-weight: 400; font-style: italic; }
+  .roundel {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: {{ design.accent_color }};
+  }
+
+  /* Kicker */
+  .kicker {
+    margin-top: 70px;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 30px;
+    text-transform: none;
+    color: {{ design.accent_color }};
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .kicker::before {
+    content: "";
+    width: 54px; height: 6px;
+    background: {{ design.accent_color }};
+    display: inline-block;
+  }
+
+  /* Body block grows to fill the middle */
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+
+  .headline {
+    margin-top: 30px;
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -1px;
+    font-size: {{ headline_size }}px;
+  }
+  .headline .accent { color: {{ design.accent_color }}; }
+
+  .quote {
+    margin-top: 20px;
+    font-weight: 700;
+    font-style: italic;
+    line-height: 1.1;
+    font-size: {{ headline_size }}px;
+  }
+  .quote .mark { color: {{ design.accent_color }}; font-style: normal; }
+
+  .standfirst {
+    margin-top: 40px;
+    font-size: 38px;
+    line-height: 1.32;
+    max-width: 90%;
+    opacity: 0.92;
+  }
+
+  /* Footer */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 26px;
+    padding-top: 36px;
+    border-top: 3px solid {{ design.accent_color }};
+    opacity: 0.95;
+  }
+  .footer .handle { opacity: 0.7; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="masthead">
+      <div class="wordmark"><span class="the">The</span> Guardian</div>
+      <div class="roundel"></div>
+    </div>
+
+    <div class="kicker">{{ copy.kicker }}</div>
+
+    <div class="body">
+      {% if layout == 'quote' and quote_html %}
+        <div class="quote"><span class="mark">&ldquo;</span>{{ quote_html|safe }}<span class="mark">&rdquo;</span></div>
+        <div class="standfirst">{{ copy.headline }}</div>
+      {% else %}
+        <div class="headline">{{ headline_html|safe }}</div>
+        {% if layout != 'headline' %}
+          <div class="standfirst">{{ copy.standfirst }}</div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="footer">
+      <span>{{ copy.attribution }}</span>
+      <span class="handle">@guardian</span>
+    </div>
+  </div>
+</body>
+</html>
