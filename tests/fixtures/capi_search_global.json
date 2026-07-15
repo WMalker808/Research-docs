@@ -1,0 +1,50 @@
+{
+  "response": {
+    "status": "ok",
+    "userTier": "internal",
+    "total": 42,
+    "startIndex": 1,
+    "pageSize": 50,
+    "currentPage": 1,
+    "pages": 1,
+    "orderBy": "newest",
+    "results": [
+      {
+        "id": "world/2026/jul/15/gaza-flotilla-activist-rape-complaint-israel-anna-liedtke",
+        "type": "article",
+        "sectionId": "world",
+        "sectionName": "World news",
+        "webPublicationDate": "2026-07-15T13:00:55Z",
+        "webTitle": "‘They want to break our will’: Gaza flotilla activist tells of rape in Israeli detention",
+        "webUrl": "https://www.theguardian.com/world/2026/jul/15/gaza-flotilla-activist-rape-complaint-israel-anna-liedtke",
+        "apiUrl": "https://content.guardianapis.com/world/2026/jul/15/gaza-flotilla-activist-rape-complaint-israel-anna-liedtke",
+        "pillarId": "pillar/news",
+        "pillarName": "News"
+      },
+      {
+        "id": "world/2026/jul/15/example-second-world-piece",
+        "type": "article",
+        "sectionId": "world",
+        "sectionName": "World news",
+        "webPublicationDate": "2026-07-15T08:12:00Z",
+        "webTitle": "A second World news piece published the same day",
+        "webUrl": "https://www.theguardian.com/world/2026/jul/15/example-second-world-piece",
+        "apiUrl": "https://content.guardianapis.com/world/2026/jul/15/example-second-world-piece",
+        "pillarId": "pillar/news",
+        "pillarName": "News"
+      },
+      {
+        "id": "environment/2026/jul/14/example-environment-piece",
+        "type": "article",
+        "sectionId": "environment",
+        "sectionName": "Environment",
+        "webPublicationDate": "2026-07-14T06:30:00Z",
+        "webTitle": "An Environment desk piece for the global audience",
+        "webUrl": "https://www.theguardian.com/environment/2026/jul/14/example-environment-piece",
+        "apiUrl": "https://content.guardianapis.com/environment/2026/jul/14/example-environment-piece",
+        "pillarId": "pillar/news",
+        "pillarName": "News"
+      }
+    ]
+  }
+}

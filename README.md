@@ -1,4 +1,59 @@
-# Guardian → Instagram card studio
+# Guardian tools
+
+Two tools that share one FastAPI app and one **CAPI (Guardian Content API)** key:
+
+1. **Audience-usage dashboard** (`/dashboard`) — monitors adoption of the
+   *intended-audience* signifier, the `tracking/audience/*` tag that marks
+   whether a piece is aimed at a `global`, `uk`, `au`, … readership. See
+   [Audience-usage dashboard](#audience-usage-dashboard) below.
+2. **Guardian → Instagram card studio** (`/`) — the original multi-agent tool.
+
+The dashboard needs **only** the CAPI key. The card studio additionally needs an
+Anthropic key and Chromium; if those are absent the app still boots and the
+dashboard works — the card endpoints just return `503`.
+
+---
+
+## Audience-usage dashboard
+
+Paste-free: open `/dashboard` and it answers one question first —
+
+> **What share of our content carries an audience tag, and what share has none set?**
+
+It then breaks the tagged portion down by audience (`global` / `uk` / `au` / …),
+trends adoption over time, shows which desks are using it, and lists the most
+recent tagged pieces.
+
+### How it identifies the feature
+
+The signifier is a CAPI **tag** in the `tracking/audience/*` family (e.g.
+`tracking/audience/global` → "Global"). The dashboard **auto-discovers the whole
+family** from `GET /tags?type=tracking&q=audience` — it never hardcodes specific
+audiences, so a new value (say `us`) appears automatically. It deliberately
+ignores `tracking/commissioningdesk/*`, which is a *different* signifier (which
+desk commissioned a piece, not its intended audience).
+
+### How it measures usage
+
+All from plain CAPI search — no body parsing:
+
+| Metric | Query |
+|---|---|
+| Total content in window (denominator) | `GET /search?from-date=…` → `response.total` |
+| Tagged content per audience (accurate) | `GET /search?tag=<id>&from-date=…` → `response.total` |
+| Trend / sections / recent items | paged `GET /search?tag=<id>&order-by=newest` (sampled, capped) |
+
+Coverage % and the per-audience counts use the exact `total` fields; only the
+trend/section/recent views are sampled (and flagged when a tag is high-volume).
+
+Code: `app/capi.py` (client + pure, unit-tested parsers/aggregation),
+`static/dashboard.html` + `static/dashboard.js` (self-contained, theme-aware
+charts). Tests: `tests/test_capi.py` (runs offline against real-shaped
+fixtures in `tests/fixtures/`).
+
+---
+
+## Guardian → Instagram card studio
 
 A genuine multi-agent web tool. Paste a Guardian article URL and three Claude
 agents turn it into a square Instagram card styled in the Guardian's own house
@@ -45,15 +100,17 @@ The roles are genuinely separable concerns:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-playwright install chromium          # one-time browser download for PNG rendering
+cp .env.example .env                 # then set CAPI_KEY
 
-cp .env.example .env                 # then add your two API keys
+# Card studio only (optional): PNG rendering needs a browser
+playwright install chromium
 ```
 
 You need:
 
-- An **Anthropic API key** — https://console.anthropic.com/
-- A free **Guardian Open Platform key** — https://open-platform.theguardian.com/access/
+- A free **CAPI key** (Guardian Content API) — required by both tools.
+  https://open-platform.theguardian.com/access/
+- *(Card studio only)* an **Anthropic API key** — https://console.anthropic.com/
 
 ## Run
 
@@ -61,25 +118,28 @@ You need:
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000, paste a Guardian article link, and click **Generate
-card**. Use **Download PNG** to export at 1080×1080.
+- **Audience dashboard:** http://127.0.0.1:8000/dashboard — works with just the
+  CAPI key.
+- **Card studio:** http://127.0.0.1:8000/ — paste a Guardian article link, click
+  **Generate card**, then **Download PNG** (needs the Anthropic key + Chromium).
 
 ## Project layout
 
 ```
 app/
-  main.py            FastAPI app, lifespan (shared Anthropic + Chromium), routes
-  guardian.py        Open Platform client (URL → structured article)
+  main.py            FastAPI app + lifespan; card studio (Anthropic/Chromium) is optional
+  capi.py            CAPI usage client + pure parsers — powers the audience dashboard
+  guardian.py        Content API client (URL → structured article) — card studio
   models.py          Pydantic schemas — the contract between agents
   card.py            HTML render + Playwright screenshot
-  agents/
-    base.py          shared structured-output call helper
-    extractor.py     agent 1
-    editor.py        agent 2
-    art_director.py  agent 3 (+ pillar palettes)
-    orchestrator.py  chains the three agents
-templates/card.html.j2   the Guardian-styled card
-static/                  single-page UI (index.html, app.js, styles.css)
+  agents/            the three card-studio agents (extractor, editor, art director, orchestrator)
+static/
+  dashboard.html     audience-usage dashboard (self-contained, theme-aware)
+  dashboard.js       dashboard charts (SVG, no external libraries)
+  index.html + app.js + styles.css   card studio UI
+tests/
+  test_capi.py       offline tests for the dashboard's parsing/aggregation
+  fixtures/          real-shaped CAPI responses
 ```
 
 ## Notes on fidelity

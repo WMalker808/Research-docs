@@ -1,0 +1,49 @@
+{
+  "response": {
+    "status": "ok",
+    "userTier": "internal",
+    "total": 4,
+    "startIndex": 1,
+    "pageSize": 50,
+    "currentPage": 1,
+    "pages": 1,
+    "results": [
+      {
+        "id": "tracking/audience/global",
+        "type": "tracking",
+        "webTitle": "Global",
+        "webUrl": "https://www.theguardian.com/tracking/audience/global",
+        "apiUrl": "https://content.guardianapis.com/tracking/audience/global",
+        "references": [],
+        "internalName": "Global"
+      },
+      {
+        "id": "tracking/audience/au",
+        "type": "tracking",
+        "webTitle": "Au",
+        "webUrl": "https://www.theguardian.com/tracking/audience/au",
+        "apiUrl": "https://content.guardianapis.com/tracking/audience/au",
+        "references": [],
+        "internalName": "Au"
+      },
+      {
+        "id": "tracking/audience/uk",
+        "type": "tracking",
+        "webTitle": "UK",
+        "webUrl": "https://www.theguardian.com/tracking/audience/uk",
+        "apiUrl": "https://content.guardianapis.com/tracking/audience/uk",
+        "references": [],
+        "internalName": "UK"
+      },
+      {
+        "id": "tracking/teams/audience-team",
+        "type": "tracking",
+        "webTitle": "Audience Team",
+        "webUrl": "https://www.theguardian.com/tracking/teams/audience-team",
+        "apiUrl": "https://content.guardianapis.com/tracking/teams/audience-team",
+        "references": [],
+        "internalName": "Audience Team (decoy: matches q=audience but not the audience family)"
+      }
+    ]
+  }
+}
