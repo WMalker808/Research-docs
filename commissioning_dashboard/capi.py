@@ -30,6 +30,11 @@ COMMISSIONING_PREFIX = "tracking/commissioningdesk/"
 MAX_PAGE_SIZE = 200
 DEFAULT_MAX_PAGES = 40
 
+# How many missing articles to keep for the listing. The headline percentage is
+# still computed over every item read; this only bounds the on-page list so a
+# wide window doesn't render tens of thousands of rows.
+DEFAULT_MAX_MISSING = 500
+
 
 class CapiError(RuntimeError):
     """Raised when CAPI cannot satisfy a request."""
@@ -45,8 +50,11 @@ class Coverage:
     to_date: str
     pages_read: int
     truncated: bool = False
-    #: Sample content ids that are missing a commissioning tag (for spot-checks).
-    missing_samples: list[str] = field(default_factory=list)
+    #: Articles with no commissioning tag, capped at DEFAULT_MAX_MISSING. Each is
+    #: a dict: id, title, url, section, date.
+    missing_articles: list[dict] = field(default_factory=list)
+    #: True if there are more missing articles than the list holds.
+    missing_capped: bool = False
 
     @property
     def missing(self) -> int:
@@ -74,6 +82,17 @@ def has_commissioning_tag(item: dict) -> bool:
         ):
             return True
     return False
+
+
+def _article_summary(item: dict) -> dict:
+    """Pull the display fields for a missing article from a CAPI result."""
+    return {
+        "id": item.get("id", ""),
+        "title": item.get("webTitle", "") or item.get("id", ""),
+        "url": item.get("webUrl", ""),
+        "section": item.get("sectionName", ""),
+        "date": (item.get("webPublicationDate", "") or "")[:10],
+    }
 
 
 def _get(session: requests.Session, params: dict) -> dict:
@@ -108,6 +127,7 @@ def fetch_coverage(
     to_date: str,
     page_size: int = MAX_PAGE_SIZE,
     max_pages: int = DEFAULT_MAX_PAGES,
+    max_missing: int = DEFAULT_MAX_MISSING,
     session: requests.Session | None = None,
 ) -> Coverage:
     """Page through Guardian content in a window and compute coverage.
@@ -126,7 +146,8 @@ def fetch_coverage(
 
     total = 0
     with_tag = 0
-    missing_samples: list[str] = []
+    missing_articles: list[dict] = []
+    missing_capped = False
     pages_read = 0
     truncated = False
 
@@ -151,8 +172,10 @@ def fetch_coverage(
                 total += 1
                 if has_commissioning_tag(item):
                     with_tag += 1
-                elif len(missing_samples) < 10:
-                    missing_samples.append(item.get("id", ""))
+                elif len(missing_articles) < max_missing:
+                    missing_articles.append(_article_summary(item))
+                else:
+                    missing_capped = True
 
             total_pages = int(payload.get("pages", 1) or 1)
             if page >= total_pages:
@@ -172,7 +195,8 @@ def fetch_coverage(
         to_date=to_date,
         pages_read=pages_read,
         truncated=truncated,
-        missing_samples=missing_samples,
+        missing_articles=missing_articles,
+        missing_capped=missing_capped,
     )
 
 

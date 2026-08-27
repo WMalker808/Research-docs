@@ -12,7 +12,8 @@ you ask for them, so every request sets `show-tags=tracking`.
 
 The dashboard pages through the Content API `/search` endpoint for a rolling
 window (default: last 7 days, whole Guardian) and shows the share of items
-carrying no commissioning tag, plus the raw counts.
+carrying no commissioning tag, the raw counts, and a list of the untagged
+articles (title, section, date, and a link to each).
 
 ## How coverage is computed
 
@@ -54,6 +55,10 @@ Open http://127.0.0.1:5000/. Change the window with the dropdown or `?days=N`
   are sampled (newest first) up to `DEFAULT_MAX_PAGES` in `capi.py`; the UI
   flags when a result was sampled rather than exhaustive. Narrow the window
   for an exact figure, or raise the cap if your key's quota allows.
+- The **untagged-article list** is capped at `DEFAULT_MAX_MISSING` (500) rows so
+  a wide window doesn't render tens of thousands of entries; the headline
+  percentage is still computed over every item read. The UI flags when the list
+  was capped.
 - Results are cached in-process for `COVERAGE_CACHE_TTL` seconds (default 15
   min) so a page refresh doesn't re-walk the API.
 - This is an unofficial tool and is not affiliated with or endorsed by the

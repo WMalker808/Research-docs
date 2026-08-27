@@ -28,7 +28,14 @@ def _item(*, ident: str, commissioning: bool) -> dict:
     else:
         # A tracking tag that is NOT a commissioning desk must not count.
         tags.append({"id": "tracking/commissioning/other", "type": "tracking"})
-    return {"id": ident, "tags": tags}
+    return {
+        "id": ident,
+        "webTitle": f"Headline {ident}",
+        "webUrl": f"https://www.theguardian.com/{ident}",
+        "sectionName": "World news",
+        "webPublicationDate": "2026-08-27T09:00:00Z",
+        "tags": tags,
+    }
 
 
 def test_has_commissioning_tag_true():
@@ -101,6 +108,33 @@ def test_fetch_coverage_counts_across_pages():
     assert cov.pages_read == 2
     assert cov.truncated is False
     assert session.calls == 2
+    # Missing articles are captured with display fields, tagged ones excluded.
+    assert len(cov.missing_articles) == 4
+    assert cov.missing_capped is False
+    first = cov.missing_articles[0]
+    assert first["title"] == "Headline p1-1"
+    assert first["url"] == "https://www.theguardian.com/p1-1"
+    assert first["section"] == "World news"
+    assert first["date"] == "2026-08-27"
+
+
+def test_fetch_coverage_caps_missing_list():
+    page = [_item(ident=f"m-{i}", commissioning=False) for i in range(5)]
+    session = _FakeSession([page])
+
+    cov = fetch_coverage(
+        "key",
+        from_date="2026-08-01",
+        to_date="2026-08-07",
+        max_missing=2,
+        session=session,
+    )
+
+    assert cov.total == 5
+    assert cov.missing == 5
+    assert len(cov.missing_articles) == 2  # list capped
+    assert cov.missing_capped is True
+    assert cov.missing_pct == 100.0  # percentage still over everything
 
 
 def test_fetch_coverage_truncates_when_over_max_pages():

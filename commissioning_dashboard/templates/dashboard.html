@@ -45,6 +45,27 @@
       {% if coverage.truncated %}
         <p class="note">Sampled the {{ "{:,}".format(coverage.total) }} newest items in this window (more exist). Narrow the window for an exact figure.</p>
       {% endif %}
+
+      <section class="missing">
+        <h2>Articles with no commissioning tag
+          <span class="count">{{ "{:,}".format(coverage.missing_articles|length) }}{% if coverage.missing_capped %} of {{ "{:,}".format(coverage.missing) }}{% endif %}</span>
+        </h2>
+        {% if coverage.missing_articles %}
+          <ol class="article-list">
+            {% for a in coverage.missing_articles %}
+              <li>
+                <a href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title }}</a>
+                <span class="meta">{{ a.section }}{% if a.section and a.date %} · {% endif %}{{ a.date }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          {% if coverage.missing_capped %}
+            <p class="note">Showing the first {{ "{:,}".format(coverage.missing_articles|length) }} missing articles. Narrow the window to see them all.</p>
+          {% endif %}
+        {% else %}
+          <p class="all-clear">Every item in this window has a commissioning tag. 🎉</p>
+        {% endif %}
+      </section>
     {% endif %}
 
     <form class="controls" method="get" action="/">
