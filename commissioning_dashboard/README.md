@@ -52,9 +52,11 @@ Open http://127.0.0.1:5000/. Change the window with the dropdown or `?days=N`
 **Puzzles** (crosswords, sudoku, etc.) legitimately have no commissioning tag,
 so they're excluded from the data by default. Tick *Include puzzles* — or pass
 `?puzzles=include` — to count them. The dashboard reports how many were
-excluded. Puzzles are detected by CAPI content type (`crossword`) and section
-(`crosswords`); extend `PUZZLE_CONTENT_TYPES` / `PUZZLE_SECTION_IDS` in
-`capi.py` if you want to drop more puzzle formats.
+excluded. Puzzles are detected by CAPI content type (`crossword`), section
+(`crosswords`), and puzzle series/keyword tags — so sudoku, which lives under
+`lifeandstyle` rather than the crosswords section, is caught too. Extend
+`PUZZLE_CONTENT_TYPES` / `PUZZLE_SECTION_IDS` / `PUZZLE_TAG_IDS` /
+`PUZZLE_TAG_SUBSTRINGS` in `capi.py` to drop more puzzle formats.
 
 ## Notes
 

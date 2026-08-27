@@ -27,9 +27,18 @@ COMMISSIONING_PREFIX = "tracking/commissioningdesk/"
 
 # Puzzles (crosswords, sudoku, etc.) are editorial content that legitimately
 # carries no commissioning tag, so they skew the coverage figure. We identify
-# them by CAPI content type and section, and can drop them from the data.
+# them three ways, because puzzle formats live in different places:
+#   - crosswords are content type "crossword" in the "crosswords" section;
+#   - sudoku (and other formats) live under other sections but carry a puzzle
+#     series/keyword tag — e.g. sudoku is under lifeandstyle.
+# The tag id substring check catches puzzle series wherever they're filed.
 PUZZLE_CONTENT_TYPES = {"crossword"}
 PUZZLE_SECTION_IDS = {"crosswords"}
+PUZZLE_TAG_IDS = {
+    "lifeandstyle/series/sudoku",
+    "lifeandstyle/sudoku",
+}
+PUZZLE_TAG_SUBSTRINGS = ("sudoku", "crossword", "wordiply", "wordsearch")
 
 # CAPI caps page-size at 200; the developer tier allows ~50 req/sec and 500
 # calls/day, so we cap how many pages we walk to stay well inside that.
@@ -94,11 +103,22 @@ def has_commissioning_tag(item: dict) -> bool:
 
 
 def is_puzzle(item: dict) -> bool:
-    """True if a CAPI content item is a puzzle (crossword, sudoku, etc.)."""
-    return (
-        item.get("type") in PUZZLE_CONTENT_TYPES
-        or item.get("sectionId") in PUZZLE_SECTION_IDS
-    )
+    """True if a CAPI content item is a puzzle (crossword, sudoku, etc.).
+
+    Requires series/keyword tags in the item (the client asks for them) so that
+    puzzle formats filed outside the crosswords section are still caught.
+    """
+    if item.get("type") in PUZZLE_CONTENT_TYPES:
+        return True
+    if item.get("sectionId") in PUZZLE_SECTION_IDS:
+        return True
+    for tag in item.get("tags", []) or []:
+        tag_id = str(tag.get("id", ""))
+        if tag_id in PUZZLE_TAG_IDS:
+            return True
+        if any(word in tag_id for word in PUZZLE_TAG_SUBSTRINGS):
+            return True
+    return False
 
 
 def _article_summary(item: dict) -> dict:
@@ -180,7 +200,8 @@ def fetch_coverage(
                 "order-by": "newest",
                 "page-size": page_size,
                 "page": page,
-                "show-tags": "tracking",
+                # tracking → commissioning tags; series/keyword → puzzle detection.
+                "show-tags": "tracking,series,keyword",
                 "show-fields": "none",
             }
             payload = _get(session, params)

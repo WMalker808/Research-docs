@@ -63,6 +63,17 @@ def test_is_puzzle_false_for_article():
     assert is_puzzle({"id": "world/x", "type": "article", "sectionId": "world"}) is False
 
 
+def test_is_puzzle_sudoku_by_series_tag():
+    # Sudoku lives under lifeandstyle, not the crosswords section — caught by tag.
+    sudoku = {
+        "id": "lifeandstyle/2026/aug/27/sudoku-6543-hard",
+        "type": "article",
+        "sectionId": "lifeandstyle",
+        "tags": [{"id": "lifeandstyle/series/sudoku", "type": "series"}],
+    }
+    assert is_puzzle(sudoku) is True
+
+
 def _puzzle(ident: str) -> dict:
     return {
         "id": ident,
@@ -180,11 +191,25 @@ def test_fetch_coverage_truncates_when_over_max_pages():
     assert cov.truncated is True
 
 
+def _sudoku(ident: str) -> dict:
+    return {
+        "id": ident,
+        "type": "article",
+        "sectionId": "lifeandstyle",
+        "sectionName": "Life and style",
+        "webTitle": f"Sudoku {ident}",
+        "webUrl": f"https://www.theguardian.com/{ident}",
+        "webPublicationDate": "2026-08-27T05:00:00Z",
+        "tags": [{"id": "lifeandstyle/series/sudoku", "type": "series"}],
+    }
+
+
 def test_fetch_coverage_excludes_puzzles_by_default():
     page = [
         _item(ident="a", commissioning=True),
         _item(ident="b", commissioning=False),
         _puzzle("crosswords/2026/aug/27/cryptic"),
+        _sudoku("lifeandstyle/2026/aug/27/sudoku-6543"),
     ]
     session = _FakeSession([page])
 
@@ -192,8 +217,8 @@ def test_fetch_coverage_excludes_puzzles_by_default():
         "key", from_date="2026-08-01", to_date="2026-08-07", session=session
     )
 
-    assert cov.total == 2  # puzzle dropped from the denominator
-    assert cov.puzzles_excluded == 1
+    assert cov.total == 2  # both puzzles dropped from the denominator
+    assert cov.puzzles_excluded == 2
     assert cov.exclude_puzzles is True
     # The puzzle must not appear in the missing list even though it has no tag.
     assert all("crossword" not in a["id"] for a in cov.missing_articles)
