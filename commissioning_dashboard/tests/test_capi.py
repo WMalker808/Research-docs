@@ -1,0 +1,137 @@
+"""Tests for the commissioning-tag coverage logic (mocked CAPI)."""
+
+from __future__ import annotations
+
+import os
+import sys
+from datetime import date
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from capi import (  # noqa: E402
+    CapiError,
+    Coverage,
+    has_commissioning_tag,
+    fetch_coverage,
+    window_dates,
+)
+
+
+def _item(*, ident: str, commissioning: bool) -> dict:
+    tags = [{"id": "world/world", "type": "keyword"}]
+    if commissioning:
+        tags.append(
+            {"id": "tracking/commissioningdesk/uk-news", "type": "tracking"}
+        )
+    else:
+        # A tracking tag that is NOT a commissioning desk must not count.
+        tags.append({"id": "tracking/commissioning/other", "type": "tracking"})
+    return {"id": ident, "tags": tags}
+
+
+def test_has_commissioning_tag_true():
+    assert has_commissioning_tag(_item(ident="a", commissioning=True)) is True
+
+
+def test_has_commissioning_tag_false_for_non_commissioning_tracking():
+    assert has_commissioning_tag(_item(ident="b", commissioning=False)) is False
+
+
+def test_has_commissioning_tag_no_tags():
+    assert has_commissioning_tag({"id": "c"}) is False
+
+
+class _FakeResp:
+    def __init__(self, payload, status=200):
+        self._payload = payload
+        self.status_code = status
+        self.text = str(payload)
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import requests
+
+            raise requests.HTTPError(f"status {self.status_code}")
+
+
+class _FakeSession:
+    """Serves a fixed set of pages keyed by the requested ``page`` param."""
+
+    def __init__(self, pages):
+        self._pages = pages
+        self.calls = 0
+
+    def get(self, url, params=None, timeout=None):
+        self.calls += 1
+        page = params["page"]
+        results = self._pages[page - 1]
+        return _FakeResp(
+            {
+                "response": {
+                    "status": "ok",
+                    "pages": len(self._pages),
+                    "page": page,
+                    "results": results,
+                }
+            }
+        )
+
+    def close(self):
+        pass
+
+
+def test_fetch_coverage_counts_across_pages():
+    page1 = [_item(ident=f"p1-{i}", commissioning=i % 2 == 0) for i in range(4)]
+    page2 = [_item(ident=f"p2-{i}", commissioning=False) for i in range(2)]
+    session = _FakeSession([page1, page2])
+
+    cov = fetch_coverage(
+        "key", from_date="2026-08-01", to_date="2026-08-07", session=session
+    )
+
+    assert cov.total == 6
+    assert cov.with_tag == 2  # only p1-0 and p1-2
+    assert cov.missing == 4
+    assert cov.missing_pct == round(4 / 6 * 100, 1)
+    assert cov.pages_read == 2
+    assert cov.truncated is False
+    assert session.calls == 2
+
+
+def test_fetch_coverage_truncates_when_over_max_pages():
+    pages = [[_item(ident=f"{p}-{i}", commissioning=False) for i in range(2)] for p in range(5)]
+    session = _FakeSession(pages)
+
+    cov = fetch_coverage(
+        "key",
+        from_date="2026-08-01",
+        to_date="2026-08-07",
+        max_pages=2,
+        session=session,
+    )
+
+    assert cov.pages_read == 2
+    assert cov.total == 4
+    assert cov.truncated is True
+
+
+def test_fetch_coverage_requires_key():
+    with pytest.raises(CapiError):
+        fetch_coverage("", from_date="2026-08-01", to_date="2026-08-07")
+
+
+def test_coverage_zero_items_is_safe():
+    cov = Coverage(total=0, with_tag=0, from_date="x", to_date="y", pages_read=0)
+    assert cov.missing_pct == 0.0
+    assert cov.with_pct == 0.0
+
+
+def test_window_dates_inclusive():
+    frm, to = window_dates(7, today=date(2026, 8, 27))
+    assert to == "2026-08-27"
+    assert frm == "2026-08-21"  # 7 days inclusive
