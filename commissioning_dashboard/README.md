@@ -49,6 +49,13 @@ flask --app app run           # or: python app.py
 Open http://127.0.0.1:5000/. Change the window with the dropdown or `?days=N`
 (1–90). Raw numbers are at `/api/coverage.json?days=N`.
 
+**Puzzles** (crosswords, sudoku, etc.) legitimately have no commissioning tag,
+so they're excluded from the data by default. Tick *Include puzzles* — or pass
+`?puzzles=include` — to count them. The dashboard reports how many were
+excluded. Puzzles are detected by CAPI content type (`crossword`) and section
+(`crosswords`); extend `PUZZLE_CONTENT_TYPES` / `PUZZLE_SECTION_IDS` in
+`capi.py` if you want to drop more puzzle formats.
+
 ## Notes
 
 - **Scope** is the whole Guardian over the chosen window. Very large windows

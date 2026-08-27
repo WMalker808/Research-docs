@@ -25,6 +25,12 @@ CONTENT_BASE = "https://content.guardianapis.com"
 # A commissioning tag is a tracking tag whose id sits under this path.
 COMMISSIONING_PREFIX = "tracking/commissioningdesk/"
 
+# Puzzles (crosswords, sudoku, etc.) are editorial content that legitimately
+# carries no commissioning tag, so they skew the coverage figure. We identify
+# them by CAPI content type and section, and can drop them from the data.
+PUZZLE_CONTENT_TYPES = {"crossword"}
+PUZZLE_SECTION_IDS = {"crosswords"}
+
 # CAPI caps page-size at 200; the developer tier allows ~50 req/sec and 500
 # calls/day, so we cap how many pages we walk to stay well inside that.
 MAX_PAGE_SIZE = 200
@@ -55,6 +61,9 @@ class Coverage:
     missing_articles: list[dict] = field(default_factory=list)
     #: True if there are more missing articles than the list holds.
     missing_capped: bool = False
+    #: Whether puzzles were dropped from the data, and how many were.
+    exclude_puzzles: bool = True
+    puzzles_excluded: int = 0
 
     @property
     def missing(self) -> int:
@@ -82,6 +91,14 @@ def has_commissioning_tag(item: dict) -> bool:
         ):
             return True
     return False
+
+
+def is_puzzle(item: dict) -> bool:
+    """True if a CAPI content item is a puzzle (crossword, sudoku, etc.)."""
+    return (
+        item.get("type") in PUZZLE_CONTENT_TYPES
+        or item.get("sectionId") in PUZZLE_SECTION_IDS
+    )
 
 
 def _article_summary(item: dict) -> dict:
@@ -128,6 +145,7 @@ def fetch_coverage(
     page_size: int = MAX_PAGE_SIZE,
     max_pages: int = DEFAULT_MAX_PAGES,
     max_missing: int = DEFAULT_MAX_MISSING,
+    exclude_puzzles: bool = True,
     session: requests.Session | None = None,
 ) -> Coverage:
     """Page through Guardian content in a window and compute coverage.
@@ -148,6 +166,7 @@ def fetch_coverage(
     with_tag = 0
     missing_articles: list[dict] = []
     missing_capped = False
+    puzzles_excluded = 0
     pages_read = 0
     truncated = False
 
@@ -169,6 +188,9 @@ def fetch_coverage(
             pages_read += 1
 
             for item in results:
+                if exclude_puzzles and is_puzzle(item):
+                    puzzles_excluded += 1
+                    continue
                 total += 1
                 if has_commissioning_tag(item):
                     with_tag += 1
@@ -197,6 +219,8 @@ def fetch_coverage(
         truncated=truncated,
         missing_articles=missing_articles,
         missing_capped=missing_capped,
+        exclude_puzzles=exclude_puzzles,
+        puzzles_excluded=puzzles_excluded,
     )
 
 

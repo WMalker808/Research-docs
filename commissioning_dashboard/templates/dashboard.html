@@ -41,6 +41,9 @@
 
       <p class="window">
         {{ coverage.from_date }} → {{ coverage.to_date }} ({{ days }} day{{ '' if days == 1 else 's' }})
+        {% if coverage.exclude_puzzles %}
+          · {{ "{:,}".format(coverage.puzzles_excluded) }} puzzle{{ '' if coverage.puzzles_excluded == 1 else 's' }} excluded
+        {% endif %}
       </p>
       {% if coverage.truncated %}
         <p class="note">Sampled the {{ "{:,}".format(coverage.total) }} newest items in this window (more exist). Narrow the window for an exact figure.</p>
@@ -69,12 +72,20 @@
     {% endif %}
 
     <form class="controls" method="get" action="/">
-      <label for="days">Window</label>
-      <select id="days" name="days" onchange="this.form.submit()">
-        {% for opt in [1, 3, 7, 14, 30, 60, 90] %}
-          <option value="{{ opt }}" {{ 'selected' if opt == days else '' }}>Last {{ opt }} day{{ '' if opt == 1 else 's' }}</option>
-        {% endfor %}
-      </select>
+      <div class="control">
+        <label for="days">Window</label>
+        <select id="days" name="days" onchange="this.form.submit()">
+          {% for opt in [1, 3, 7, 14, 30, 60, 90] %}
+            <option value="{{ opt }}" {{ 'selected' if opt == days else '' }}>Last {{ opt }} day{{ '' if opt == 1 else 's' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <label class="control toggle">
+        <input type="checkbox" name="puzzles" value="include"
+               {{ 'checked' if not exclude_puzzles else '' }}
+               onchange="this.form.submit()" />
+        Include puzzles
+      </label>
       <noscript><button type="submit">Update</button></noscript>
     </form>
 

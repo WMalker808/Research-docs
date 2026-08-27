@@ -152,9 +152,13 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
   margin: 1.5rem 0 0.5rem;
 }
+.control { display: flex; align-items: center; gap: 0.5rem; }
+.control.toggle { cursor: pointer; }
+.control.toggle input { cursor: pointer; }
 .controls label { font-size: 0.85rem; color: var(--muted); }
 .controls select {
   padding: 0.4rem 0.6rem;

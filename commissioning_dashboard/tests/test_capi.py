@@ -14,6 +14,7 @@ from capi import (  # noqa: E402
     CapiError,
     Coverage,
     has_commissioning_tag,
+    is_puzzle,
     fetch_coverage,
     window_dates,
 )
@@ -48,6 +49,31 @@ def test_has_commissioning_tag_false_for_non_commissioning_tracking():
 
 def test_has_commissioning_tag_no_tags():
     assert has_commissioning_tag({"id": "c"}) is False
+
+
+def test_is_puzzle_by_type():
+    assert is_puzzle({"id": "crosswords/x", "type": "crossword"}) is True
+
+
+def test_is_puzzle_by_section():
+    assert is_puzzle({"id": "crosswords/x", "sectionId": "crosswords"}) is True
+
+
+def test_is_puzzle_false_for_article():
+    assert is_puzzle({"id": "world/x", "type": "article", "sectionId": "world"}) is False
+
+
+def _puzzle(ident: str) -> dict:
+    return {
+        "id": ident,
+        "type": "crossword",
+        "sectionId": "crosswords",
+        "sectionName": "Crosswords",
+        "webTitle": f"Crossword {ident}",
+        "webUrl": f"https://www.theguardian.com/{ident}",
+        "webPublicationDate": "2026-08-27T06:00:00Z",
+        "tags": [{"id": "type/crossword", "type": "type"}],
+    }
 
 
 class _FakeResp:
@@ -152,6 +178,46 @@ def test_fetch_coverage_truncates_when_over_max_pages():
     assert cov.pages_read == 2
     assert cov.total == 4
     assert cov.truncated is True
+
+
+def test_fetch_coverage_excludes_puzzles_by_default():
+    page = [
+        _item(ident="a", commissioning=True),
+        _item(ident="b", commissioning=False),
+        _puzzle("crosswords/2026/aug/27/cryptic"),
+    ]
+    session = _FakeSession([page])
+
+    cov = fetch_coverage(
+        "key", from_date="2026-08-01", to_date="2026-08-07", session=session
+    )
+
+    assert cov.total == 2  # puzzle dropped from the denominator
+    assert cov.puzzles_excluded == 1
+    assert cov.exclude_puzzles is True
+    # The puzzle must not appear in the missing list even though it has no tag.
+    assert all("crossword" not in a["id"] for a in cov.missing_articles)
+
+
+def test_fetch_coverage_includes_puzzles_when_asked():
+    page = [
+        _item(ident="a", commissioning=True),
+        _puzzle("crosswords/2026/aug/27/cryptic"),
+    ]
+    session = _FakeSession([page])
+
+    cov = fetch_coverage(
+        "key",
+        from_date="2026-08-01",
+        to_date="2026-08-07",
+        exclude_puzzles=False,
+        session=session,
+    )
+
+    assert cov.total == 2
+    assert cov.puzzles_excluded == 0
+    assert cov.exclude_puzzles is False
+    assert cov.missing == 1  # the puzzle counts as untagged now
 
 
 def test_fetch_coverage_requires_key():

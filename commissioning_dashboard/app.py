@@ -32,9 +32,9 @@ DEFAULT_DAYS = int(os.getenv("COVERAGE_WINDOW_DAYS", "7"))
 MAX_DAYS = 90
 CACHE_TTL_SECONDS = int(os.getenv("COVERAGE_CACHE_TTL", "900"))  # 15 min
 
-# Tiny in-process cache: {days: (expires_at, Coverage)}. Keeps a page refresh
-# from re-walking the API and burning the daily call budget.
-_cache: dict[int, tuple[float, object]] = {}
+# Tiny in-process cache: {(days, exclude_puzzles): (expires_at, Coverage)}.
+# Keeps a page refresh from re-walking the API and burning the daily call budget.
+_cache: dict[tuple[int, bool], tuple[float, object]] = {}
 
 
 def _clamp_days(raw: str | None) -> int:
@@ -45,35 +45,56 @@ def _clamp_days(raw: str | None) -> int:
     return max(1, min(days, MAX_DAYS))
 
 
-def _coverage_for(days: int):
+def _exclude_puzzles(raw: str | None) -> bool:
+    """Default is to exclude puzzles; ?puzzles=include keeps them in."""
+    return (raw or "exclude").lower() != "include"
+
+
+def _coverage_for(days: int, exclude_puzzles: bool):
     """Return cached coverage for a window, fetching from CAPI on a miss."""
     now = time.time()
-    hit = _cache.get(days)
+    key = (days, exclude_puzzles)
+    hit = _cache.get(key)
     if hit and hit[0] > now:
         return hit[1]
 
     api_key = os.getenv("GUARDIAN_API_KEY", "")
     from_date, to_date = window_dates(days)
-    coverage = fetch_coverage(api_key, from_date=from_date, to_date=to_date)
-    _cache[days] = (now + CACHE_TTL_SECONDS, coverage)
+    coverage = fetch_coverage(
+        api_key, from_date=from_date, to_date=to_date, exclude_puzzles=exclude_puzzles
+    )
+    _cache[key] = (now + CACHE_TTL_SECONDS, coverage)
     return coverage
 
 
 @app.route("/")
 def dashboard():
     days = _clamp_days(request.args.get("days"))
+    exclude_puzzles = _exclude_puzzles(request.args.get("puzzles"))
     try:
-        coverage = _coverage_for(days)
+        coverage = _coverage_for(days, exclude_puzzles)
     except CapiError as exc:
-        return render_template("dashboard.html", days=days, error=str(exc)), 200
-    return render_template("dashboard.html", days=days, coverage=coverage, error=None)
+        return (
+            render_template(
+                "dashboard.html", days=days, exclude_puzzles=exclude_puzzles, error=str(exc)
+            ),
+            200,
+        )
+    return render_template(
+        "dashboard.html",
+        days=days,
+        exclude_puzzles=exclude_puzzles,
+        coverage=coverage,
+        error=None,
+    )
 
 
 @app.route("/api/coverage.json")
 def coverage_json():
     days = _clamp_days(request.args.get("days"))
+    exclude_puzzles = _exclude_puzzles(request.args.get("puzzles"))
     try:
-        coverage = _coverage_for(days)
+        coverage = _coverage_for(days, exclude_puzzles)
     except CapiError as exc:
         return jsonify(error=str(exc)), 502
     data = asdict(coverage)
